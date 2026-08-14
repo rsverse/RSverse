@@ -39,6 +39,7 @@ import DashboardProfile from "./pages/dashboard/DashboardProfile";
 import DashboardSupport from "./pages/dashboard/DashboardSupport";
 
 // Admin page imports
+import SettingsPage from "./pages/Settings";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminStudents from "./pages/admin/AdminStudents";
 import AdminReports from "./pages/admin/AdminReports";
@@ -114,7 +115,7 @@ const App = () => (
               <Route path="certifications" element={<AdminCertifications />} />
               <Route path="history" element={<AdminHistory />} />
               <Route path="reports" element={<AdminReports />} />
-              <Route path="settings" element={<AdminSettings />} />
+              <Route path="settings" element={<SettingsPage />} />
             </Route>
 
             {/* Public routes — wrapped with Header/Footer */}
@@ -137,6 +138,9 @@ const App = () => (
               <Route path="/student-dashboard-legacy" element={<StudentDashboard />} />
               <Route path="/verify-certificate" element={<VerifyCertificate />} />
               <Route path="/certificate/:id" element={<CertificatePage />} />
+              <Route path="/settings" element={<Navigate to="/dashboard/settings" replace />} />
+              <Route path="/profile/edit" element={<Navigate to="/dashboard/settings?tab=profile" replace />} />
+              <Route path="/profile/reset-password" element={<Navigate to="/dashboard/settings?tab=security" replace />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

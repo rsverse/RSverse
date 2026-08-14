@@ -80,19 +80,19 @@ const DashboardTopNav = () => {
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link to="/settings" className="cursor-pointer w-full flex items-center">
+              <Link to="/dashboard/settings" className="cursor-pointer w-full flex items-center">
                 <Settings className="mr-2 h-4 w-4" />
                 Settings
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link to="/profile/edit" className="cursor-pointer w-full flex items-center">
+              <Link to="/dashboard/settings?tab=profile" className="cursor-pointer w-full flex items-center">
                 <User className="mr-2 h-4 w-4" />
                 Edit Profile
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link to="/profile/reset-password" className="cursor-pointer w-full flex items-center">
+              <Link to="/dashboard/settings?tab=security" className="cursor-pointer w-full flex items-center">
                 <Key className="mr-2 h-4 w-4" />
                 Reset Password
               </Link>

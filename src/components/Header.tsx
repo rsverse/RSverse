@@ -165,19 +165,19 @@ const Header = () => {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/settings" className="flex items-center gap-2 cursor-pointer w-full">
+                  <Link to="/dashboard/settings" className="flex items-center gap-2 cursor-pointer w-full">
                     <Settings size={16} />
                     Settings
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/profile/edit" className="flex items-center gap-2 cursor-pointer w-full">
+                  <Link to="/dashboard/settings?tab=profile" className="flex items-center gap-2 cursor-pointer w-full">
                     <User size={16} />
                     Edit Profile
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/profile/reset-password" className="flex items-center gap-2 cursor-pointer w-full">
+                  <Link to="/dashboard/settings?tab=security" className="flex items-center gap-2 cursor-pointer w-full">
                     <Key size={16} />
                     Reset Password
                   </Link>
