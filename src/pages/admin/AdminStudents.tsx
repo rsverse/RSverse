@@ -525,6 +525,21 @@ const AdminStudents = () => {
                           >
                             <Trash2 size={14} />
                           </button>
+                          <button
+                            onClick={async () => {
+                              if (confirm("Send a password reset link to this student?")) {
+                                const { error } = await supabase.auth.resetPasswordForEmail(student.email || "", {
+                                  redirectTo: `${window.location.origin}/reset-password`
+                                });
+                                if (error) toast.error(error.message);
+                                else toast.success("Password reset link sent to " + student.email);
+                              }
+                            }}
+                            className="p-1 text-muted-foreground hover:text-primary transition-colors"
+                            title="Send password reset email"
+                          >
+                            <Mail size={14} />
+                          </button>
                           <div className="h-4 w-px bg-border/60" />
                           <Switch
                             checked={!student.is_blocked}

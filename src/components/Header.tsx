@@ -16,7 +16,8 @@ import {
   Info,
   FileText,
   User,
-  Settings
+  Settings,
+  Key
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -59,6 +60,16 @@ const Header = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAdmin, signOut } = useAuth();
+
+  const avatarUrl = user?.user_metadata?.avatar_url;
+  const initials = user?.user_metadata?.full_name
+    ? user.user_metadata.full_name
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : user?.email?.slice(0, 2).toUpperCase() || "U";
 
   const handleSignOut = async () => {
     await signOut();
@@ -137,8 +148,14 @@ const Header = () => {
         <div className="hidden lg:flex items-center gap-4 shrink-0">
           {user ? (
             <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center justify-center h-10 w-10 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors focus:outline-none">
-                <User size={20} />
+              <DropdownMenuTrigger className="flex items-center justify-center h-10 w-10 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors focus:outline-none overflow-hidden border border-primary/20">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
+                ) : user ? (
+                  <span className="font-bold text-sm">{initials}</span>
+                ) : (
+                  <User size={20} />
+                )}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuItem asChild>
@@ -148,9 +165,21 @@ const Header = () => {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/dashboard/profile" className="flex items-center gap-2 cursor-pointer w-full">
+                  <Link to="/settings" className="flex items-center gap-2 cursor-pointer w-full">
                     <Settings size={16} />
                     Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/profile/edit" className="flex items-center gap-2 cursor-pointer w-full">
+                    <User size={16} />
+                    Edit Profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/profile/reset-password" className="flex items-center gap-2 cursor-pointer w-full">
+                    <Key size={16} />
+                    Reset Password
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />

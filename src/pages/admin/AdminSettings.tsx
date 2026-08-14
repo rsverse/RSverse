@@ -27,11 +27,11 @@ type CompanySettings = {
 };
 
 const defaultSettings: CompanySettings = {
-  name: "RSverse Solutions",
-  address: "102, Innovation Hub, Hitech City, Hyderabad, India - 500081",
-  email: "hr@technoml.com",
-  phone: "+91 80081 23456",
-  website: "https://www.technoml.com",
+  name: "RSverse",
+  address: "Kailarash, Morena, Madhya Pradesh, India - 476224",
+  email: "service@rsverse.technoml.in",
+  phone: "+91 7869021171",
+  website: "https://www.rsverse.technoml.in",
 };
 
 const AdminSettings = () => {

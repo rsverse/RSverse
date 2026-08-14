@@ -113,7 +113,7 @@ const Index = () => {
                Why <span className="text-accent">RSverse</span>?
             </motion.h2>
             <motion.p variants={fadeUp} custom={1} className="text-gray-500 max-w-2xl mx-auto text-lg">
-              We combine deep AI expertise with world-class software engineering to deliver solutions that matter.
+              We provide a fully automated ecosystem to connect ambitious individuals with real-world internship experiences and skill development.
             </motion.p>
           </motion.div>
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
