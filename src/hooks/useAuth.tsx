@@ -48,7 +48,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      console.log("Auth event:", _event);
       if (_event === 'SIGNED_OUT') {
         setUser(null);
         setIsAdmin(false);
@@ -74,7 +73,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     supabase.auth.getUser().then(async ({ data: { user }, error }) => {
-      console.log("getUser result:", { user: user?.email, error });
       if (error || !user) {
         setUser(null);
         setIsAdmin(false);
