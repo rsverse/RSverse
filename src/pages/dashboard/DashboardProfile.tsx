@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,9 @@ const DashboardProfile = () => {
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } else {
+      await supabase.auth.updateUser({
+        data: { full_name: profile.full_name },
+      });
       toast({ title: "Success", description: "Profile updated successfully." });
     }
     setSaving(false);
@@ -82,10 +86,18 @@ const DashboardProfile = () => {
       const { error: updateError } = await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('user_id', user!.id);
       if (updateError) throw updateError;
 
+      await supabase.auth.updateUser({
+        data: { avatar_url: publicUrl },
+      });
+
       setProfile({ ...profile, avatar_url: publicUrl });
       toast({ title: "Avatar updated successfully!" });
-    } catch (error: any) {
-      toast({ title: "Error uploading avatar", description: error.message, variant: "destructive" });
+    } catch (error: unknown) {
+      toast({
+        title: "Error uploading avatar",
+        description: error instanceof Error ? error.message : "Upload failed",
+        variant: "destructive",
+      });
     } finally {
       setUploading(false);
     }
@@ -116,7 +128,7 @@ const DashboardProfile = () => {
 
   if (loading) {
     return (
-      <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="space-y-6 w-full">
         <div className="h-8 w-48 bg-muted rounded-lg animate-pulse" />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="h-64 bg-card rounded-xl animate-pulse border border-border/50" />
@@ -127,7 +139,7 @@ const DashboardProfile = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 w-full">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground font-display">Profile Settings</h1>
         <p className="text-muted-foreground text-sm">Manage your account details and personal information.</p>
@@ -213,11 +225,19 @@ const DashboardProfile = () => {
               </div>
 
               <div className="space-y-1.5 pt-2">
-                <label className="text-xs font-medium text-foreground">Resume Upload</label>
-                <div className="border-2 border-dashed border-border/60 rounded-lg p-5 flex flex-col items-center justify-center text-center bg-muted/20 hover:bg-muted/40 transition-colors cursor-pointer">
-                  <Upload className="h-7 w-7 text-muted-foreground/50 mb-2" />
-                  <p className="text-xs font-medium text-foreground mb-0.5">Click to upload or drag & drop</p>
-                  <p className="text-[10px] text-muted-foreground">PDF, DOCX up to 5MB</p>
+                <label className="text-xs font-medium text-foreground">Submissions & Internship Links</label>
+                <div className="rounded-lg border border-border/60 bg-muted/20 p-4 text-xs text-muted-foreground space-y-2">
+                  <p>
+                    Submit project repositories, live demos, and screenshots from your{" "}
+                    <Link to="/dashboard/tasks" className="font-medium text-primary hover:underline">
+                      Tasks & Assignments
+                    </Link>{" "}
+                    page, or review your domain status in{" "}
+                    <Link to="/dashboard/internship" className="font-medium text-primary hover:underline">
+                      My Internship
+                    </Link>
+                    .
+                  </p>
                 </div>
               </div>
 

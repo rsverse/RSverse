@@ -118,7 +118,7 @@ const SettingsPage = () => {
         .from("profiles")
         .select("full_name, email, phone, company, avatar_url")
         .eq("user_id", user.id)
-        .single();
+        .maybeSingle();
       
       if (error) {
         console.error("Error fetching profile:", error.message);
@@ -177,6 +177,9 @@ const SettingsPage = () => {
     if (error) {
       toast.error(error.message);
     } else {
+      await supabase.auth.updateUser({
+        data: { full_name: profile.full_name },
+      });
       toast.success("Profile updated successfully.");
     }
     setSavingProfile(false);
@@ -198,10 +201,14 @@ const SettingsPage = () => {
       const { error: updateError } = await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('user_id', user!.id);
       if (updateError) throw updateError;
 
+      await supabase.auth.updateUser({
+        data: { avatar_url: publicUrl },
+      });
+
       setProfile(prev => ({ ...prev, avatar_url: publicUrl }));
       toast.success("Avatar updated successfully!");
-    } catch (error: any) {
-      toast.error(error.message || "Error uploading avatar");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Error uploading avatar");
     } finally {
       setUploadingAvatar(false);
     }

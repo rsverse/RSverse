@@ -39,11 +39,12 @@ import DashboardProfile from "./pages/dashboard/DashboardProfile";
 import DashboardSupport from "./pages/dashboard/DashboardSupport";
 
 // Admin page imports
+import { ReactNode } from "react";
 import SettingsPage from "./pages/Settings";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminStudents from "./pages/admin/AdminStudents";
 import AdminReports from "./pages/admin/AdminReports";
-import AdminSettings from "./pages/admin/AdminSettings";
+import AdminSupport from "./pages/admin/AdminSupport";
 import AdminInternships from "./components/admin/AdminInternships";
 import AdminBlog from "./components/admin/AdminBlog";
 import AdminProjects from "./components/admin/AdminProjects";
@@ -84,6 +85,19 @@ const DashboardIndexSelector = () => {
   return (isAdmin && !viewAsStudent) ? <AdminOverview /> : <DashboardOverview />;
 };
 
+const DashboardSupportSelector = () => {
+  const { isAdmin, viewAsStudent } = useAuth();
+  return (isAdmin && !viewAsStudent) ? <AdminSupport /> : <DashboardSupport />;
+};
+
+const AdminOnlyRoute = ({ children }: { children: ReactNode }) => {
+  const { isAdmin, viewAsStudent } = useAuth();
+  if (!isAdmin || viewAsStudent) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return <>{children}</>;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -105,16 +119,16 @@ const App = () => (
               <Route path="tasks" element={<DashboardTasks />} />
               <Route path="progress" element={<DashboardProgress />} />
               <Route path="certificates" element={<DashboardCertificates />} />
-              <Route path="support" element={<DashboardSupport />} />
+              <Route path="support" element={<DashboardSupportSelector />} />
 
               {/* Admin dashboard routes */}
-              <Route path="students" element={<AdminStudents />} />
-              <Route path="internships" element={<AdminInternships />} />
-              <Route path="blog" element={<AdminBlog />} />
-              <Route path="projects" element={<AdminProjects />} />
-              <Route path="certifications" element={<AdminCertifications />} />
-              <Route path="history" element={<AdminHistory />} />
-              <Route path="reports" element={<AdminReports />} />
+              <Route path="students" element={<AdminOnlyRoute><AdminStudents /></AdminOnlyRoute>} />
+              <Route path="internships" element={<AdminOnlyRoute><AdminInternships /></AdminOnlyRoute>} />
+              <Route path="blog" element={<AdminOnlyRoute><AdminBlog /></AdminOnlyRoute>} />
+              <Route path="projects" element={<AdminOnlyRoute><AdminProjects /></AdminOnlyRoute>} />
+              <Route path="certifications" element={<AdminOnlyRoute><AdminCertifications /></AdminOnlyRoute>} />
+              <Route path="history" element={<AdminOnlyRoute><AdminHistory /></AdminOnlyRoute>} />
+              <Route path="reports" element={<AdminOnlyRoute><AdminReports /></AdminOnlyRoute>} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
 

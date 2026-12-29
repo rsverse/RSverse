@@ -7,16 +7,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Trash2, Plus, Edit } from "lucide-react";
+import { Trash2, Plus, Edit, RefreshCw } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { RSVERSE_RECOGNIZED_CERTIFICATIONS, syncShowcaseCertifications } from "@/lib/domainCatalog";
 
 const AdminCertifications = () => {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [seeding, setSeeding] = useState(false);
   const [form, setForm] = useState({ title: "", issuer: "", date_issued: "", image_url: "", description: "", published: false });
 
-  const { data: certs } = useQuery({
+  const { data: certs, isLoading } = useQuery({
     queryKey: ["admin-certs"],
     queryFn: async () => {
       const { data, error } = await supabase.from("certifications").select("*").order("created_at", { ascending: false });
@@ -36,21 +38,34 @@ const AdminCertifications = () => {
         if (error) throw error;
       }
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-certs"] }); toast.success("Saved"); resetForm(); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-certs"] });
+      qc.invalidateQueries({ queryKey: ["certifications"] });
+      toast.success("Saved");
+      resetForm();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
+      if (!window.confirm("Delete this certification? This action cannot be undone.")) return false;
       const { error } = await supabase.from("certifications").delete().eq("id", id);
       if (error) throw error;
+      return true;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-certs"] }); toast.success("Deleted"); },
+    onSuccess: (deleted) => {
+      if (!deleted) return;
+      qc.invalidateQueries({ queryKey: ["admin-certs"] });
+      qc.invalidateQueries({ queryKey: ["certifications"] });
+      toast.success("Deleted");
+    },
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const resetForm = () => { setForm({ title: "", issuer: "", date_issued: "", image_url: "", description: "", published: false }); setEditId(null); setOpen(false); };
 
-  const startEdit = (c: any) => {
+  const startEdit = (c: NonNullable<typeof certs>[number]) => {
     setForm({ title: c.title, issuer: c.issuer || "", date_issued: c.date_issued || "", image_url: c.image_url || "", description: c.description || "", published: c.published });
     setEditId(c.id);
     setOpen(true);
@@ -59,12 +74,33 @@ const AdminCertifications = () => {
   const update = (key: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
+  const handleSeedCertifications = async () => {
+    if (seeding) return;
+    setSeeding(true);
+    const res = await syncShowcaseCertifications(supabase, certs || []);
+    setSeeding(false);
+    if (res.error) {
+      toast.error(res.error);
+    } else if (res.added === 0) {
+      toast.info("All recognized RSverse certifications are already added.");
+    } else {
+      qc.invalidateQueries({ queryKey: ["admin-certs"] });
+      qc.invalidateQueries({ queryKey: ["certifications"] });
+      toast.success(`Added ${res.added} recognized certification(s).`);
+    }
+  };
+
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h2 className="font-display text-xl font-semibold text-foreground">Certifications</h2>
-        <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
-          <DialogTrigger asChild><Button size="sm"><Plus size={16} /> New Certification</Button></DialogTrigger>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={handleSeedCertifications} disabled={seeding} className="gap-1.5">
+            <RefreshCw size={15} className={seeding ? "animate-spin" : ""} />
+            {seeding ? "Seeding..." : `Seed Certifications (${RSVERSE_RECOGNIZED_CERTIFICATIONS.length})`}
+          </Button>
+          <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
+            <DialogTrigger asChild><Button size="sm"><Plus size={16} /> New Certification</Button></DialogTrigger>
           <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editId ? "Edit Certification" : "New Certification"}</DialogTitle></DialogHeader>
             <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-4">
@@ -81,10 +117,21 @@ const AdminCertifications = () => {
             </form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
-      <div className="space-y-3">
+      <div className="w-full space-y-3">
+        {isLoading && (
+          <div className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+            Loading certifications...
+          </div>
+        )}
+        {!isLoading && (!certs || certs.length === 0) && (
+          <div className="rounded-lg border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+            No certifications added yet.
+          </div>
+        )}
         {certs?.map((c) => (
-          <div key={c.id} className="flex items-center justify-between rounded-lg bg-card p-4 shadow-card">
+          <div key={c.id} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-lg bg-card p-4 shadow-card">
             <div>
               <h3 className="font-medium text-foreground">{c.title}</h3>
               <span className={`text-xs ${c.published ? "text-accent" : "text-muted-foreground"}`}>{c.published ? "Published" : "Draft"}</span>

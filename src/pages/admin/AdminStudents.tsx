@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { createClient } from "@supabase/supabase-js";
+import { computeEndDateYmd, getTodayYmd } from "@/lib/internshipCompletion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -192,7 +193,7 @@ const AdminStudents = () => {
 
         // 1.5 Update Password if provided
         if (form.password) {
-          const { error: pwdError } = await (supabase.rpc as any)('admin_update_user_password', {
+          const { error: pwdError } = await supabase.rpc('admin_update_user_password', {
             target_user_id: editStudent.user_id,
             new_password: form.password
           });
@@ -275,7 +276,8 @@ const AdminStudents = () => {
             .from("profiles")
             .update({
               phone: form.phone,
-              company: form.company
+              company: form.company,
+              is_approved: true,
             })
             .eq("user_id", signUpData.user.id);
           if (profileError) throw profileError;
@@ -300,8 +302,13 @@ const AdminStudents = () => {
 
       setShowModal(false);
       qc.invalidateQueries({ queryKey: ["admin-students-list"] });
-    } catch (err: any) {
-      toast.error(err.message || "An error occurred");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "An error occurred";
+      if (/row-level security/i.test(msg)) {
+        toast.error("RLS permission blocked this action. Run supabase/fix_internship_rls_policies.sql in Supabase SQL Editor.");
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setSaving(false);
     }
@@ -370,15 +377,15 @@ const AdminStudents = () => {
       {/* Filters & Search */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex flex-wrap gap-1.5 bg-muted/40 p-1 rounded-xl self-start">
-          {[
+          {([
             { id: "all", label: "All" },
             { id: "active", label: "Active" },
             { id: "unassigned", label: "Unassigned" },
             { id: "blocked", label: "Blocked" }
-          ].map((f) => (
+          ] as const).map((f) => (
             <button
               key={f.id}
-              onClick={() => setFilter(f.id as any)}
+              onClick={() => setFilter(f.id)}
               className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${
                 filter === f.id
                   ? "bg-card text-foreground shadow-sm"
@@ -563,9 +570,9 @@ const AdminStudents = () => {
       {/* Modal - Add / Edit Student */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-lg rounded-xl bg-card border border-border/80 shadow-2xl overflow-hidden animate-scale-in">
+          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-card border border-border/80 shadow-2xl animate-scale-in">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border/60">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border/60 sticky top-0 bg-card z-10">
               <h2 className="font-display text-base font-bold text-foreground">
                 {editStudent ? "Edit Student Details" : "Onboard New Student"}
               </h2>
@@ -575,9 +582,9 @@ const AdminStudents = () => {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSave} className="space-y-4 p-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-2 space-y-1">
+            <form onSubmit={handleSave} className="space-y-4 p-4 sm:p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2 space-y-1">
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Full Name</label>
                   <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required className="h-9 text-xs" />
                 </div>
@@ -625,7 +632,7 @@ const AdminStudents = () => {
                 )}
 
                 {editStudent && (
-                  <div className="col-span-2 space-y-1">
+                  <div className="sm:col-span-2 space-y-1">
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">College / Company</label>
                     <Input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} className="h-9 text-xs" />
                   </div>
@@ -635,12 +642,26 @@ const AdminStudents = () => {
               <div className="border-t border-border/40 my-4 pt-4 space-y-3">
                 <h4 className="text-xs font-bold text-foreground">Internship Placement</h4>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="col-span-2 space-y-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2 space-y-1">
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Assign Domain</label>
                     <select
                       value={form.domainId}
-                      onChange={(e) => setForm({ ...form, domainId: e.target.value })}
+                      onChange={(e) => {
+                        const domainId = e.target.value;
+                        const selected = domains.find((d) => d.id === domainId);
+                        const startDate = form.startDate || (domainId ? getTodayYmd() : "");
+                        const endDate =
+                          domainId && selected
+                            ? computeEndDateYmd(startDate, selected.duration_months) || form.endDate
+                            : "";
+                        setForm({
+                          ...form,
+                          domainId,
+                          startDate: domainId ? startDate : "",
+                          endDate: domainId ? endDate : "",
+                        });
+                      }}
                       className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       <option value="">-- Select Domain --</option>

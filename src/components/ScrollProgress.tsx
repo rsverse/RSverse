@@ -36,7 +36,7 @@ export default function ScrollProgress() {
 
   return (
     <div 
-      className={`fixed bottom-6 right-6 z-[100] flex items-center justify-center transition-all duration-300 transform ${
+      className={`fixed bottom-5 right-4 z-[100] flex items-center justify-center transition-all duration-300 transform ${
         isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
       }`}
     >

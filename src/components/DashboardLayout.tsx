@@ -23,11 +23,11 @@ const DashboardLayout = () => {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-screen w-full overflow-hidden">
       <DashboardSidebar />
-      <div className="flex flex-col flex-1 overflow-hidden relative">
+      <div className="flex flex-col flex-1 w-full min-w-0 overflow-hidden relative">
         {isAdmin && viewAsStudent && (
-          <div className="bg-primary text-primary-foreground py-1.5 px-4 text-center text-xs font-medium flex justify-between items-center z-50 shrink-0">
+          <div className="bg-primary text-primary-foreground py-1.5 px-3 sm:px-4 text-center text-xs font-medium flex flex-wrap gap-2 justify-between items-center z-50 shrink-0">
             <span>You are currently in <strong>Student View</strong> simulation</span>
             <button 
               onClick={() => {
@@ -41,8 +41,10 @@ const DashboardLayout = () => {
           </div>
         )}
         <DashboardTopNav />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 bg-muted/30">
-          <Outlet />
+        <main className="flex-1 w-full overflow-y-auto overflow-x-hidden p-3 sm:p-5 md:p-6 lg:p-8 bg-surface">
+          <div className="w-full space-y-6">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

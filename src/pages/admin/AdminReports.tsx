@@ -19,6 +19,7 @@ import {
 } from "recharts";
 
 const COLORS = ["#3B82F6", "#8B5CF6", "#10B981", "#F59E0B", "#EF4444", "#EC4899"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const AdminReports = () => {
   // Query 1: Total applications
@@ -110,17 +111,59 @@ const AdminReports = () => {
     }
   });
 
-  // Trend data representing monthly performance (mocked for visualization)
-  const monthlyTrend = [
-    { month: "Jan", Placements: 12, Certificates: 4 },
-    { month: "Feb", Placements: 19, Certificates: 6 },
-    { month: "Mar", Placements: 26, Certificates: 12 },
-    { month: "Apr", Placements: 35, Certificates: 18 },
-    { month: "May", Placements: 48, Certificates: 25 },
-    { month: "Jun", Placements: 62, Certificates: 38 },
-  ];
+  // Query 6: Monthly trend for last 6 months from live Supabase records
+  const { data: monthlyTrend = [], isLoading: trendLoading } = useQuery({
+    queryKey: ["reports-monthly-trend"],
+    queryFn: async () => {
+      const now = new Date();
+      const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
-  const loading = appsLoading || certsLoading || activeLoading || pendingLoading || metricsLoading;
+      const [{ data: appsRows, error: appsErr }, { data: certRows, error: certErr }] =
+        await Promise.all([
+          supabase
+            .from("internship_applications")
+            .select("created_at")
+            .gte("created_at", sixMonthsAgo.toISOString()),
+          supabase
+            .from("internship_certificates")
+            .select("created_at, issue_date")
+            .gte("created_at", sixMonthsAgo.toISOString()),
+        ]);
+      if (appsErr) throw appsErr;
+      if (certErr) throw certErr;
+
+      const buckets: { month: string; Placements: number; Certificates: number; _y: number; _m: number }[] = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        buckets.push({
+          month: MONTHS[d.getMonth()],
+          Placements: 0,
+          Certificates: 0,
+          _y: d.getFullYear(),
+          _m: d.getMonth(),
+        });
+      }
+
+      (appsRows || []).forEach((row) => {
+        if (!row.created_at) return;
+        const d = new Date(row.created_at);
+        const match = buckets.find((b) => b._y === d.getFullYear() && b._m === d.getMonth());
+        if (match) match.Placements++;
+      });
+
+      (certRows || []).forEach((row) => {
+        const ts = row.issue_date || row.created_at;
+        if (!ts) return;
+        const d = new Date(ts);
+        const match = buckets.find((b) => b._y === d.getFullYear() && b._m === d.getMonth());
+        if (match) match.Certificates++;
+      });
+
+      return buckets.map(({ _y, _m, ...rest }) => rest);
+    },
+  });
+
+  const loading = appsLoading || certsLoading || activeLoading || pendingLoading || metricsLoading || trendLoading;
 
   if (loading) {
     return (
@@ -180,7 +223,7 @@ const AdminReports = () => {
         <Card className="border border-border/60 shadow-sm">
           <CardHeader>
             <CardTitle className="text-base font-bold font-display">Enrollment & Certificate Trends</CardTitle>
-            <CardDescription className="text-xs">Cumulative performance comparison (Jan - Jun)</CardDescription>
+            <CardDescription className="text-xs">Monthly applications and certificates over the last 6 months</CardDescription>
           </CardHeader>
           <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">

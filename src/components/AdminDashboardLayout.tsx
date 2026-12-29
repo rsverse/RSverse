@@ -1,10 +1,19 @@
 
 import { useState, useEffect } from "react";
 import { Link, Outlet, useLocation, Navigate, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   LayoutDashboard,
   Users,
@@ -21,7 +30,7 @@ import {
   User,
   LogOut,
   ChevronRight,
-  ArrowLeft
+  LifeBuoy
 } from "lucide-react";
 
 const adminNavLinks = [
@@ -33,6 +42,7 @@ const adminNavLinks = [
   { name: "Certifications", href: "/dashboard/certifications", icon: Award },
   { name: "History", href: "/dashboard/history", icon: HistoryIcon },
   { name: "Reports", href: "/dashboard/reports", icon: BarChart3 },
+  { name: "Support Tickets", href: "/dashboard/support", icon: LifeBuoy },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
@@ -41,6 +51,38 @@ const AdminDashboardLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const { data: adminAlerts } = useQuery({
+    queryKey: ["admin-alerts"],
+    enabled: Boolean(user && isAdmin),
+    queryFn: async () => {
+      const [{ count: pendingApps }, { count: pendingSubs }, { count: openTickets }] =
+        await Promise.all([
+          supabase
+            .from("internship_applications")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "pending"),
+          supabase
+            .from("internship_submissions")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "pending"),
+          supabase
+            .from("support_tickets")
+            .select("*", { count: "exact", head: true })
+            .or("status.is.null,status.eq.open"),
+        ]);
+      return {
+        pendingApps: pendingApps || 0,
+        pendingSubs: pendingSubs || 0,
+        openTickets: openTickets || 0,
+      };
+    },
+  });
+
+  const totalAlerts =
+    (adminAlerts?.pendingApps || 0) +
+    (adminAlerts?.pendingSubs || 0) +
+    (adminAlerts?.openTickets || 0);
 
   // Close sidebar on path changes
   useEffect(() => {
@@ -94,10 +136,15 @@ const AdminDashboardLayout = () => {
     <div className="flex flex-col h-full bg-card">
       <div className="flex h-16 shrink-0 items-center px-6 border-b border-border/60">
         <Link to="/" className="flex items-center gap-2.5">
-          <img src="/logo.jpg" alt="RSverse Logo" className="w-8 h-8 rounded-md object-contain bg-white" />
-          <span className="font-display text-lg font-bold text-primary">
-            RSverse
-          </span>
+          <img src="/android-chrome-192x192.png" alt="RSverse Logo" className="w-8 h-8 rounded-lg object-contain bg-white border border-border/60 p-0.5" />
+          <div className="flex flex-col">
+            <span className="font-display text-base font-bold text-primary leading-none">
+              RSverse
+            </span>
+            <span className="text-[9px] font-semibold tracking-wider text-accent uppercase mt-0.5">
+              Admin Panel
+            </span>
+          </div>
         </Link>
       </div>
 
@@ -183,16 +230,16 @@ const AdminDashboardLayout = () => {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-screen w-full overflow-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 flex-col border-r border-border/60 bg-card lg:flex h-full shrink-0">
         <SidebarContent />
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex flex-col flex-1 w-full min-w-0 overflow-hidden">
         {/* Top Navbar */}
-        <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border/60 bg-card px-4 md:px-6">
+        <header className="flex h-14 w-full shrink-0 items-center gap-3 sm:gap-4 border-b border-border/60 bg-card px-3 sm:px-4 md:px-6">
           {/* Mobile Navigation Trigger */}
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
@@ -208,7 +255,7 @@ const AdminDashboardLayout = () => {
 
           {/* Mobile Logo */}
           <Link to="/" className="flex items-center gap-2 lg:hidden">
-            <img src="/logo.jpg" alt="RSverse Logo" className="w-7 h-7 rounded-md object-contain bg-white" />
+            <img src="/android-chrome-192x192.png" alt="RSverse Logo" className="w-7 h-7 rounded-md object-contain bg-white border border-border/60 p-0.5" />
             <span className="font-display font-bold text-primary">
               RSverse
             </span>
@@ -245,27 +292,77 @@ const AdminDashboardLayout = () => {
 
           {/* Notifications and Info */}
           <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative text-muted-foreground hover:text-foreground h-9 w-9 rounded-lg"
-            >
-              <Bell className="h-4 w-4" />
-              <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-red-500 border-2 border-card" />
-              <span className="sr-only">Notifications</span>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative text-muted-foreground hover:text-foreground h-9 w-9 rounded-lg"
+                >
+                  <Bell className="h-4 w-4" />
+                  {totalAlerts > 0 && (
+                    <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-red-500 border-2 border-card" />
+                  )}
+                  <span className="sr-only">Notifications</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                <DropdownMenuLabel>Admin Alerts</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {totalAlerts === 0 ? (
+                  <div className="px-3 py-4 text-xs text-muted-foreground text-center">
+                    No pending items right now.
+                  </div>
+                ) : (
+                  <>
+                    {(adminAlerts?.pendingApps || 0) > 0 && (
+                      <DropdownMenuItem asChild>
+                        <Link to="/dashboard/internships" className="cursor-pointer flex flex-col items-start gap-0.5 py-2">
+                          <span className="text-xs font-semibold text-foreground">
+                            {adminAlerts?.pendingApps} pending application(s)
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">Review in Internship Management</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    {(adminAlerts?.pendingSubs || 0) > 0 && (
+                      <DropdownMenuItem asChild>
+                        <Link to="/dashboard/internships" className="cursor-pointer flex flex-col items-start gap-0.5 py-2">
+                          <span className="text-xs font-semibold text-foreground">
+                            {adminAlerts?.pendingSubs} pending task review(s)
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">Open Submissions tab</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    {(adminAlerts?.openTickets || 0) > 0 && (
+                      <DropdownMenuItem asChild>
+                        <Link to="/dashboard/support" className="cursor-pointer flex flex-col items-start gap-0.5 py-2">
+                          <span className="text-xs font-semibold text-foreground">
+                            {adminAlerts?.openTickets} open support ticket(s)
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">Respond in Support Tickets</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <div className="h-8 w-px bg-border/60 hidden sm:block" />
-            <div className="hidden sm:flex items-center gap-2">
-              <span className="text-xs bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded-full font-semibold">
-                Portal Admin
-              </span>
-            </div>
+            <Link
+              to="/dashboard/settings"
+              className="hidden sm:flex items-center gap-2 text-xs bg-primary/10 text-primary border border-primary/20 px-2.5 py-1 rounded-full font-semibold hover:bg-primary/15 transition-colors"
+            >
+              Portal Admin
+            </Link>
           </div>
         </header>
 
         {/* Content Outlet */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 bg-muted/20">
-          <div className="max-w-7xl mx-auto space-y-6">
+        <main className="flex-1 w-full overflow-y-auto overflow-x-hidden p-3 sm:p-5 md:p-6 lg:p-8 bg-surface">
+          <div className="w-full space-y-6">
             <Outlet />
           </div>
         </main>

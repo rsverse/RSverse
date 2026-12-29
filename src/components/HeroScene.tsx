@@ -29,7 +29,7 @@ const ParticleField = () => {
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
-      <pointsMaterial size={0.03} color="#a855f7" transparent opacity={0.6} sizeAttenuation />
+      <pointsMaterial size={0.03} color="#C05270" transparent opacity={0.55} sizeAttenuation />
     </points>
   );
 };
@@ -88,13 +88,13 @@ const NeuralConnections = () => {
       {nodes.map((node, i) => (
         <mesh key={i} position={node.pos}>
           <sphereGeometry args={[0.04, 8, 8]} />
-          <meshBasicMaterial color="#a855f7" />
+          <meshBasicMaterial color="#973B58" />
         </mesh>
       ))}
       {lines.map((line, i) => {
         const geometry = new THREE.BufferGeometry().setFromPoints(line);
         return (
-          <primitive key={i} object={new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: "#a855f7", transparent: true, opacity: 0.15 }))} />
+          <primitive key={i} object={new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: "#245AA5", transparent: true, opacity: 0.2 }))} />
         );
       })}
     </group>
@@ -111,12 +111,12 @@ const HeroScene = () => {
       >
         <ambientLight intensity={0.5} />
         <directionalLight position={[5, 5, 5]} intensity={1} />
-        <pointLight position={[-3, 2, 2]} intensity={0.8} color="#a855f7" />
-        <pointLight position={[3, -2, -2]} intensity={0.5} color="#c084fc" />
+        <pointLight position={[-3, 2, 2]} intensity={0.8} color="#245AA5" />
+        <pointLight position={[3, -2, -2]} intensity={0.6} color="#C05270" />
 
-        <FloatingOrb position={[-2.5, 0.5, 0]} color="#a855f7" speed={0.8} />
-        <FloatingOrb position={[2.8, -0.3, -1]} color="#c084fc" speed={1.2} />
-        <FloatingOrb position={[0.5, 1.5, -2]} color="#e879f9" speed={0.6} />
+        <FloatingOrb position={[-2.5, 0.5, 0]} color="#245AA5" speed={0.8} />
+        <FloatingOrb position={[2.8, -0.3, -1]} color="#973B58" speed={1.2} />
+        <FloatingOrb position={[0.5, 1.5, -2]} color="#C05270" speed={0.6} />
 
         <ParticleField />
         <NeuralConnections />

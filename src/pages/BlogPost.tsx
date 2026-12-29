@@ -3,21 +3,34 @@ import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowLeft, Calendar } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RSVERSE_STARTER_BLOG_POSTS } from "@/lib/showcaseContent";
 
 const BlogPost = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: post, isLoading } = useQuery({
+  const { data: cmsPost, isLoading } = useQuery({
     queryKey: ["blog-post", slug],
     queryFn: async () => {
-      const { data, error } = await supabase.from("blog_posts").select("*").eq("slug", slug!).eq("published", true).single();
+      if (!slug) return null;
+      const { data, error } = await supabase.from("blog_posts").select("*").eq("slug", slug).eq("published", true).maybeSingle();
       if (error) throw error;
       return data;
     },
   });
 
+  const post =
+    cmsPost ||
+    (RSVERSE_STARTER_BLOG_POSTS.find((p) => p.slug === slug) as
+      | {
+          title: string;
+          content: string | null;
+          cover_image?: string | null;
+          created_at: string | null;
+        }
+      | undefined);
+
   if (isLoading) return (
-    <div className="py-24">
-      <div className="container mx-auto px-4 max-w-3xl space-y-6">
+    <div className="py-12 sm:py-16 lg:py-24 w-full">
+      <div className="site-gutter space-y-6">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="w-full h-64 rounded-xl" />
         <Skeleton className="h-3 w-32" />
@@ -31,8 +44,8 @@ const BlogPost = () => {
   if (!post) return <div className="py-24 text-center text-muted-foreground">Post not found.</div>;
 
   return (
-    <div className="py-24">
-      <article className="container mx-auto px-4 max-w-3xl">
+    <div className="py-12 sm:py-16 lg:py-24 w-full">
+      <article className="site-gutter">
         <Link to="/blog" className="inline-flex items-center gap-2 text-accent text-sm mb-8 hover:underline">
           <ArrowLeft size={16} /> Back to Blog
         </Link>

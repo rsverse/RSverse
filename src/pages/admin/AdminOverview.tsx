@@ -11,7 +11,8 @@ import {
   UserPlus,
   PlusCircle,
   FileBadge2,
-  ListRestart
+  ListRestart,
+  LifeBuoy
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,31 @@ const AdminOverview = () => {
         .from("internship_submissions")
         .select("*", { count: "exact", head: true })
         .eq("status", "pending");
+      if (error) throw error;
+      return count || 0;
+    }
+  });
+
+  // Query 4b: Pending Applications & Active Domains
+  const { data: pendingAppsCount = 0 } = useQuery({
+    queryKey: ["admin-pending-applications-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("internship_applications")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "pending");
+      if (error) throw error;
+      return count || 0;
+    }
+  });
+
+  const { data: openTicketsCount = 0 } = useQuery({
+    queryKey: ["admin-open-tickets-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("support_tickets")
+        .select("*", { count: "exact", head: true })
+        .or("status.is.null,status.eq.open");
       if (error) throw error;
       return count || 0;
     }
@@ -191,7 +217,7 @@ const AdminOverview = () => {
       value: totalStudents,
       icon: Users,
       color: "from-primary to-primary text-white border-transparent",
-      trend: "+12% overall",
+      trend: `${pendingAppsCount} pending application(s)`,
       description: "Registered learners"
     },
     {
@@ -199,7 +225,7 @@ const AdminOverview = () => {
       value: activeInternships,
       icon: Briefcase,
       color: "from-primary to-accent text-white border-transparent",
-      trend: "+8% this month",
+      trend: `${domainDistribution.length} active domain(s)`,
       description: "Ongoing placements"
     },
     {
@@ -207,39 +233,39 @@ const AdminOverview = () => {
       value: certificatesCount,
       icon: Award,
       color: "from-accent to-accent text-white border-transparent",
-      trend: "Verifiable credentials",
+      trend: "QR verifiable records",
       description: "Successfully completed"
     },
     {
-      label: "Pending Evaluations",
-      value: pendingSubmissions,
+      label: "Open Support / Reviews",
+      value: pendingSubmissions + openTicketsCount,
       icon: Clock,
       color: "from-accent to-primary text-white border-transparent",
-      trend: "Awaiting review",
-      description: "Submissions submitted"
+      trend: `${pendingSubmissions} task(s) • ${openTicketsCount} ticket(s)`,
+      description: "Awaiting admin action"
     }
   ];
 
   const quickActions = [
     {
-      title: "Add Student",
-      desc: "Manually onboard a new intern profile",
+      title: "Manage Students",
+      desc: "Add, edit, or reset student accounts",
       href: "/dashboard/students",
       icon: UserPlus,
       color: "bg-primary/10 text-primary hover:bg-primary/20"
     },
     {
-      title: "Create Internship",
-      desc: "Add a new domain category",
+      title: "Applications & Certificates",
+      desc: "Approve domains and issue certificates",
       href: "/dashboard/internships",
       icon: PlusCircle,
       color: "bg-accent/10 text-accent hover:bg-accent/20"
     },
     {
-      title: "Issue Certificate",
-      desc: "Distribute completion awards",
-      href: "/dashboard/certifications",
-      icon: FileBadge2,
+      title: "Support Tickets",
+      desc: "Respond to student questions and issues",
+      href: "/dashboard/support",
+      icon: LifeBuoy,
       color: "bg-primary/10 text-primary hover:bg-primary/20"
     }
   ];

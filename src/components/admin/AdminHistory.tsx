@@ -7,16 +7,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Trash2, Plus, Edit } from "lucide-react";
+import { Trash2, Plus, Edit, RefreshCw } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { RSVERSE_STARTER_HISTORY, syncStarterHistory } from "@/lib/showcaseContent";
 
 const AdminHistory = () => {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [seeding, setSeeding] = useState(false);
   const [form, setForm] = useState({ title: "", description: "", event_date: "", icon: "", published: false });
 
-  const { data: events } = useQuery({
+  const { data: events, isLoading } = useQuery({
     queryKey: ["admin-history"],
     queryFn: async () => {
       const { data, error } = await supabase.from("company_history").select("*").order("event_date", { ascending: true });
@@ -36,21 +38,34 @@ const AdminHistory = () => {
         if (error) throw error;
       }
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-history"] }); toast.success("Saved"); resetForm(); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-history"] });
+      qc.invalidateQueries({ queryKey: ["company-history"] });
+      toast.success("Saved");
+      resetForm();
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
+      if (!window.confirm("Delete this timeline milestone? This action cannot be undone.")) return false;
       const { error } = await supabase.from("company_history").delete().eq("id", id);
       if (error) throw error;
+      return true;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-history"] }); toast.success("Deleted"); },
+    onSuccess: (deleted) => {
+      if (!deleted) return;
+      qc.invalidateQueries({ queryKey: ["admin-history"] });
+      qc.invalidateQueries({ queryKey: ["company-history"] });
+      toast.success("Deleted");
+    },
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const resetForm = () => { setForm({ title: "", description: "", event_date: "", icon: "", published: false }); setEditId(null); setOpen(false); };
 
-  const startEdit = (e: any) => {
+  const startEdit = (e: NonNullable<typeof events>[number]) => {
     setForm({ title: e.title, description: e.description || "", event_date: e.event_date || "", icon: e.icon || "", published: e.published });
     setEditId(e.id);
     setOpen(true);
@@ -59,12 +74,33 @@ const AdminHistory = () => {
   const update = (key: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
+  const handleSeedHistory = async () => {
+    if (seeding) return;
+    setSeeding(true);
+    const res = await syncStarterHistory(supabase, events || []);
+    setSeeding(false);
+    if (res.error) {
+      toast.error(res.error);
+    } else if (res.added === 0) {
+      toast.info("All starter milestones are already added.");
+    } else {
+      qc.invalidateQueries({ queryKey: ["admin-history"] });
+      qc.invalidateQueries({ queryKey: ["company-history"] });
+      toast.success(`Added ${res.added} milestone(s).`);
+    }
+  };
+
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h2 className="font-display text-xl font-semibold text-foreground">Company History</h2>
-        <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
-          <DialogTrigger asChild><Button size="sm"><Plus size={16} /> New Event</Button></DialogTrigger>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={handleSeedHistory} disabled={seeding} className="gap-1.5">
+            <RefreshCw size={15} className={seeding ? "animate-spin" : ""} />
+            {seeding ? "Seeding..." : `Seed Milestones (${RSVERSE_STARTER_HISTORY.length})`}
+          </Button>
+          <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
+            <DialogTrigger asChild><Button size="sm"><Plus size={16} /> New Event</Button></DialogTrigger>
           <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editId ? "Edit Event" : "New Event"}</DialogTitle></DialogHeader>
             <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-4">
@@ -80,10 +116,21 @@ const AdminHistory = () => {
             </form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
-      <div className="space-y-3">
+      <div className="w-full space-y-3">
+        {isLoading && (
+          <div className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+            Loading timeline milestones...
+          </div>
+        )}
+        {!isLoading && (!events || events.length === 0) && (
+          <div className="rounded-lg border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+            No timeline milestones added yet.
+          </div>
+        )}
         {events?.map((e) => (
-          <div key={e.id} className="flex items-center justify-between rounded-lg bg-card p-4 shadow-card">
+          <div key={e.id} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-lg bg-card p-4 shadow-card">
             <div>
               <h3 className="font-medium text-foreground">{e.title}</h3>
               <span className={`text-xs ${e.published ? "text-accent" : "text-muted-foreground"}`}>{e.published ? "Published" : "Draft"}</span>

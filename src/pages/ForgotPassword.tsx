@@ -35,11 +35,14 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-xl bg-card p-8 shadow-elevated">
-        <Link to="/login" className="flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
+    <div className="min-h-[80vh] bg-surface flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-elevated">
+        <Link to="/login" className="flex items-center text-sm text-muted-foreground hover:text-foreground mb-5 transition-colors">
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to login
         </Link>
+        <div className="flex justify-center mb-4">
+          <img src="/navbar_logo.svg" alt="RSverse" className="h-14 w-auto object-contain" />
+        </div>
         
         <h1 className="font-display text-2xl font-bold text-foreground mb-2 text-center">
           Reset Password

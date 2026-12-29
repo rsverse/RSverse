@@ -7,18 +7,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Trash2, Plus, Edit } from "lucide-react";
+import { Trash2, Plus, Edit, RefreshCw } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
+import { RSVERSE_STARTER_BLOG_POSTS, syncStarterBlogPosts } from "@/lib/showcaseContent";
 
 const AdminBlog = () => {
   const qc = useQueryClient();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [seeding, setSeeding] = useState(false);
   const [form, setForm] = useState({ title: "", slug: "", excerpt: "", content: "", cover_image: "", published: false });
 
-  const { data: posts } = useQuery({
+  const { data: posts, isLoading } = useQuery({
     queryKey: ["admin-blog"],
     queryFn: async () => {
       const { data, error } = await supabase.from("blog_posts").select("*").order("created_at", { ascending: false });
@@ -40,6 +42,7 @@ const AdminBlog = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-blog"] });
+      qc.invalidateQueries({ queryKey: ["blog-posts"] });
       toast.success(editId ? "Post updated" : "Post created");
       resetForm();
     },
@@ -48,10 +51,18 @@ const AdminBlog = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
+      if (!window.confirm("Delete this blog post? This action cannot be undone.")) return false;
       const { error } = await supabase.from("blog_posts").delete().eq("id", id);
       if (error) throw error;
+      return true;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-blog"] }); toast.success("Deleted"); },
+    onSuccess: (deleted) => {
+      if (!deleted) return;
+      qc.invalidateQueries({ queryKey: ["admin-blog"] });
+      qc.invalidateQueries({ queryKey: ["blog-posts"] });
+      toast.success("Deleted");
+    },
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const resetForm = () => {
@@ -60,23 +71,55 @@ const AdminBlog = () => {
     setOpen(false);
   };
 
-  const startEdit = (p: any) => {
+  const startEdit = (p: NonNullable<typeof posts>[number]) => {
     setForm({ title: p.title, slug: p.slug, excerpt: p.excerpt || "", content: p.content || "", cover_image: p.cover_image || "", published: p.published });
     setEditId(p.id);
     setOpen(true);
   };
 
-  const update = (key: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setForm((prev) => ({ ...prev, [key]: e.target.value }));
+  const toSlug = (val: string) =>
+    val.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+  const update = (key: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const val = e.target.value;
+    setForm((prev) => ({
+      ...prev,
+      [key]: val,
+      ...(key === "title" && !editId && (!prev.slug || prev.slug === toSlug(prev.title))
+        ? { slug: toSlug(val) }
+        : {}),
+    }));
+  };
+
+  const handleSeedBlog = async () => {
+    if (seeding) return;
+    setSeeding(true);
+    const res = await syncStarterBlogPosts(supabase, posts || [], user?.id);
+    setSeeding(false);
+    if (res.error) {
+      toast.error(res.error);
+    } else if (res.added === 0) {
+      toast.info("All starter blog posts are already added.");
+    } else {
+      qc.invalidateQueries({ queryKey: ["admin-blog"] });
+      qc.invalidateQueries({ queryKey: ["blog-posts"] });
+      toast.success(`Added ${res.added} blog post(s).`);
+    }
+  };
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h2 className="font-display text-xl font-semibold text-foreground">Blog Posts</h2>
-        <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
-          <DialogTrigger asChild>
-            <Button size="sm"><Plus size={16} /> New Post</Button>
-          </DialogTrigger>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={handleSeedBlog} disabled={seeding} className="gap-1.5">
+            <RefreshCw size={15} className={seeding ? "animate-spin" : ""} />
+            {seeding ? "Seeding..." : `Seed Starter Posts (${RSVERSE_STARTER_BLOG_POSTS.length})`}
+          </Button>
+          <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); setOpen(v); }}>
+            <DialogTrigger asChild>
+              <Button size="sm"><Plus size={16} /> New Post</Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editId ? "Edit Post" : "New Blog Post"}</DialogTitle></DialogHeader>
             <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-4">
@@ -93,11 +136,22 @@ const AdminBlog = () => {
             </form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="w-full space-y-3">
+        {isLoading && (
+          <div className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+            Loading blog posts...
+          </div>
+        )}
+        {!isLoading && (!posts || posts.length === 0) && (
+          <div className="rounded-lg border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+            No blog posts yet. Add your first post to publish it on the site.
+          </div>
+        )}
         {posts?.map((p) => (
-          <div key={p.id} className="flex items-center justify-between rounded-lg bg-card p-4 shadow-card">
+          <div key={p.id} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-lg bg-card p-4 shadow-card">
             <div>
               <h3 className="font-medium text-foreground">{p.title}</h3>
               <span className={`text-xs ${p.published ? "text-accent" : "text-muted-foreground"}`}>{p.published ? "Published" : "Draft"}</span>

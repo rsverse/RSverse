@@ -36,13 +36,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setViewAsStudentState(v);
   };
 
-  const checkRole = async (userId: string, email?: string) => {
+  const checkRole = async (userId: string) => {
     const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
     setIsAdmin(!!data);
   };
 
   const checkBlocked = async (userId: string) => {
-    const { data } = await supabase.from("profiles").select("is_blocked").eq("user_id", userId).single();
+    const { data } = await supabase.from("profiles").select("is_blocked").eq("user_id", userId).maybeSingle();
     setIsBlocked(!!data?.is_blocked);
   };
 
@@ -60,7 +60,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (u) {
         // Defer Supabase calls to avoid deadlocking the auth callback
         setTimeout(() => {
-          Promise.all([checkRole(u.id, u.email), checkBlocked(u.id)])
+          Promise.all([checkRole(u.id), checkBlocked(u.id)])
             .catch((e) => console.error("Auth init error:", e))
             .finally(() => setLoading(false));
         }, 0);
@@ -81,7 +81,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       } else {
         setUser(user);
         try {
-          await Promise.all([checkRole(user.id, user.email), checkBlocked(user.id)]);
+          await Promise.all([checkRole(user.id), checkBlocked(user.id)]);
         } catch (e) {
           console.error("Auth init error:", e);
         } finally {

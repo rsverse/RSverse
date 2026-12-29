@@ -29,27 +29,61 @@ const Register = () => {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: form.email,
       password: form.password,
       options: {
-        data: { full_name: form.fullName },
+        data: {
+          full_name: form.fullName,
+          phone: form.phone,
+          company: form.company,
+        },
         emailRedirectTo: window.location.origin,
       },
     });
-    setLoading(false);
     if (error) {
+      setLoading(false);
       toast.error(error.message);
-    } else {
-      toast.success("Account created! An admin will review and approve your access shortly.");
+      return;
+    }
+
+    if (data.user && data.session) {
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("user_id", data.user.id)
+        .maybeSingle();
+
+      const profileData = {
+        full_name: form.fullName.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim() || null,
+        company: form.company.trim() || null,
+        is_approved: true,
+      };
+
+      if (existingProfile) {
+        await supabase.from("profiles").update(profileData).eq("user_id", data.user.id);
+      } else {
+        await supabase.from("profiles").insert({ user_id: data.user.id, ...profileData });
+      }
+    }
+
+    setLoading(false);
+    toast.success("Account created! You can now sign in and apply for an internship.");
+    if (!data.session) {
       navigate("/login");
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-xl bg-card p-8 shadow-elevated">
-        <h1 className="font-display text-2xl font-bold text-foreground mb-6 text-center">Create Account</h1>
+    <div className="min-h-[82vh] bg-surface flex items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-elevated">
+        <div className="flex flex-col items-center text-center mb-6">
+          <img src="/navbar_logo.svg" alt="RSverse — Learn · Intern · Certify" className="h-16 w-auto object-contain mb-3" />
+          <h1 className="font-display text-2xl font-bold text-foreground">Create Account</h1>
+          <p className="text-xs text-muted-foreground mt-1">Register to apply for CS & IT virtual internships</p>
+        </div>
         <form onSubmit={handleRegister} className="space-y-4">
           <div>
             <Label htmlFor="fullName">Full Name</Label>

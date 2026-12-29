@@ -3,9 +3,9 @@ import Header from "./Header";
 import Footer from "./Footer";
 
 const LayoutWrapper = () => (
-  <div className="min-h-screen flex flex-col">
+  <div className="min-h-screen w-full flex flex-col overflow-x-clip">
     <Header />
-    <main className="flex-1 pt-16">
+    <main className="flex-1 w-full">
       <Outlet />
     </main>
     <Footer />

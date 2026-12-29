@@ -111,7 +111,7 @@ const StudentDashboard = () => {
   const fetchAll = async () => {
     if (!user) return;
 
-    const { data: prof } = await supabase.from("profiles").select("full_name, phone, company").eq("user_id", user.id).single();
+    const { data: prof } = await supabase.from("profiles").select("full_name, phone, company").eq("user_id", user.id).maybeSingle();
     if (prof) {
       setProfile({
         full_name: prof.full_name || "",
@@ -126,7 +126,7 @@ const StudentDashboard = () => {
       .eq("user_id", user.id);
 
     const domainIds = [...new Set((apps || []).map((a) => a.domain_id))];
-    let domainMap: Record<string, { title: string; duration_months: number }> = {};
+    const domainMap: Record<string, { title: string; duration_months: number }> = {};
     if (domainIds.length > 0) {
       const { data: domains } = await supabase
         .from("internship_domains")
@@ -208,8 +208,8 @@ const StudentDashboard = () => {
   };
 
   if (authLoading) return (
-    <div className="py-24">
-      <div className="container mx-auto px-4 space-y-6">
+    <div className="py-12 sm:py-16 lg:py-24 w-full">
+      <div className="site-gutter space-y-6">
         <div className="h-8 w-64 bg-muted rounded animate-pulse" />
         <div className="h-10 w-80 bg-muted rounded animate-pulse" />
         <div className="grid md:grid-cols-2 gap-4">
@@ -233,8 +233,8 @@ const StudentDashboard = () => {
   };
 
   return (
-    <div className="py-24">
-      <div className="container mx-auto px-4">
+    <div className="py-12 sm:py-16 lg:py-24 w-full">
+      <div className="site-gutter">
         <h1 className="font-display text-3xl font-bold text-foreground mb-8">My Internship Dashboard</h1>
 
         {loading ? (
@@ -251,7 +251,7 @@ const StudentDashboard = () => {
             </TabsList>
 
             <TabsContent value="profile">
-              <Card className="max-w-2xl border-primary/20">
+              <Card className="w-full border-primary/20">
                 <CardHeader>
                   <div className="flex items-center gap-2">
                     <User className="text-primary" size={24} />

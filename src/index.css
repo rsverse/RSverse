@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,74 +6,94 @@
 
 @layer base {
   :root {
+    /* RSverse Official Brand Palette */
+    --brand-primary: #133B76;
+    --brand-secondary: #973B58;
+    --brand-dark: #172B4D;
+
+    /* Surface & Background Tokens */
+    --surface: #F5F7FB;
+    --surface-hover: #EDF1F7;
+
     --background: 0 0% 100%;
-    --foreground: 216 72% 8%;
+    --foreground: 218 54% 19%;
 
     --card: 0 0% 100%;
-    --card-foreground: 216 72% 8%;
+    --card-foreground: 218 54% 19%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 216 72% 8%;
+    --popover-foreground: 218 54% 19%;
 
     --primary: 216 72% 27%;
+    --primary-hover: #0F2F60;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 216 10% 90%;
-    --secondary-foreground: 216 72% 8%;
+    --secondary: 220 43% 97%;
+    --secondary-foreground: 218 54% 19%;
 
-    --muted: 216 10% 96%;
-    --muted-foreground: 216 10% 40%;
+    --muted: 220 43% 97%;
+    --muted-foreground: 215 16% 47%;
 
     --accent: 341 44% 41%;
+    --accent-hover: #7D3049;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 216 10% 90%;
-    --input: 216 10% 90%;
-    --ring: 216 72% 50%;
+    /* Supporting UI Status Tokens */
+    --success: #16A34A;
+    --warning: #D97706;
+    --info: #2563EB;
+
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 215 64% 39%;
 
     --radius: 0.75rem;
 
-    --gradient-primary: linear-gradient(135deg, hsl(216 72% 27%), hsl(341 44% 41%));
-    --gradient-accent: linear-gradient(135deg, hsl(216 72% 27%), hsl(341 44% 41%));
-    --gradient-hero: linear-gradient(135deg, hsl(216 72% 27%) 0%, hsl(341 44% 41%) 100%);
-    --gradient-glow: radial-gradient(ellipse at 50% 0%, hsl(216 72% 27% / 0.2) 0%, transparent 70%);
+    /* Official RSverse Gradients */
+    --gradient-primary: linear-gradient(110deg, #133B76, #245AA5);
+    --gradient-accent: linear-gradient(110deg, #973B58, #C05270);
+    --gradient-brand: linear-gradient(110deg, #133B76, #973B58);
+    --gradient-hero: linear-gradient(110deg, #133B76 0%, #245AA5 52%, #973B58 100%);
+    --gradient-glow: radial-gradient(ellipse at 50% 0%, rgba(19, 59, 118, 0.16) 0%, transparent 70%);
 
-    --shadow-card: 0 4px 24px -4px hsl(216 72% 27% / 0.1);
-    --shadow-elevated: 0 12px 40px -8px hsl(216 72% 27% / 0.18);
+    --shadow-card: 0 4px 24px -4px rgba(19, 59, 118, 0.08);
+    --shadow-elevated: 0 12px 36px -8px rgba(19, 59, 118, 0.16);
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 216 72% 8%;
+    --sidebar-foreground: 218 54% 19%;
     --sidebar-primary: 216 72% 27%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 216 10% 96%;
-    --sidebar-accent-foreground: 216 72% 8%;
-    --sidebar-border: 216 10% 90%;
-    --sidebar-ring: 216 72% 50%;
+    --sidebar-accent: 220 43% 97%;
+    --sidebar-accent-foreground: 218 54% 19%;
+    --sidebar-border: 214 32% 91%;
+    --sidebar-ring: 215 64% 39%;
   }
 
   .dark {
-    --background: 216 72% 8%;
+    --surface: #0B192E;
+    --surface-hover: #112542;
+    --background: 217 61% 10%;
     --foreground: 0 0% 100%;
-    --card: 216 72% 12%;
+    --card: 216 54% 14%;
     --card-foreground: 0 0% 100%;
-    --popover: 216 72% 12%;
+    --popover: 216 54% 14%;
     --popover-foreground: 0 0% 100%;
-    --primary: 216 72% 50%;
+    --primary: 215 64% 48%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 216 30% 15%;
+    --secondary: 216 38% 18%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 0 0% 18%;
-    --muted-foreground: 0 0% 70%;
-    --accent: 341 44% 50%;
+    --muted: 216 36% 18%;
+    --muted-foreground: 214 20% 72%;
+    --accent: 343 48% 52%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 341 44% 41%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 25%;
-    --input: 0 0% 25%;
-    --ring: 216 72% 50%;
+    --border: 216 32% 24%;
+    --input: 216 32% 24%;
+    --ring: 215 64% 48%;
   }
 }
 
@@ -82,26 +102,50 @@
     @apply border-border;
   }
 
+  html,
+  body {
+    @apply w-full overflow-x-clip;
+  }
+
   body {
     background: hsl(var(--background));
     background-attachment: fixed;
-    @apply text-foreground;
-    font-family: 'Inter', system-ui, sans-serif;
+    @apply text-foreground font-body antialiased;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Space Grotesk', system-ui, sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 }
 
 @layer utilities {
   .text-gradient {
     @apply bg-clip-text text-transparent;
-    background-image: var(--gradient-accent);
+    background-image: var(--gradient-brand);
   }
 
   .bg-hero {
     background: var(--gradient-hero);
+  }
+
+  .bg-royal-gradient {
+    background-image: var(--gradient-primary);
+  }
+
+  .bg-crimson-gradient {
+    background-image: var(--gradient-accent);
+  }
+
+  .bg-brand-gradient {
+    background-image: var(--gradient-brand);
+  }
+
+  .bg-surface {
+    background-color: var(--surface);
   }
 
   .bg-glow {
@@ -112,7 +156,47 @@
     box-shadow: var(--shadow-card);
   }
 
+  .font-footer {
+    font-family: 'Poppins', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Shared responsive horizontal container rhythm across Navbar, Hero, Home, and pages */
+  .site-gutter {
+    @apply w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-24;
+  }
+
   .shadow-elevated {
     box-shadow: var(--shadow-elevated);
+  }
+
+  .bg-brand-card {
+    background-color: hsl(var(--card));
+    background-image:
+      radial-gradient(circle at 100% 0%, rgba(151, 59, 88, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 0% 100%, rgba(19, 59, 118, 0.07) 0%, transparent 50%);
+  }
+
+  .brand-card-hover {
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 280ms ease;
+  }
+
+  .brand-card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 36px -10px rgba(19, 59, 118, 0.2), 0 6px 18px -6px rgba(151, 59, 88, 0.14);
+    border-color: rgba(19, 59, 118, 0.38);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .brand-card-hover {
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .brand-card-hover:hover {
+      transform: none;
+    }
   }
 }
